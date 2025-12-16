@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Habit Tracker 2026</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f8f9fa; color: #333; }
+    h1 { text-align: center; color: #2c3e50; }
+    .area { background: white; border-radius: 12px; padding: 16px; margin: 16px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .habit { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+    .habit:last-child { border-bottom: none; }
+    input[type="checkbox"] { transform: scale(1.5); }
+    button { background: #3498db; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-size: 16px; }
+    .add-btn { background: #27ae60; }
+    .phrase { text-align: center; font-size: 20px; font-weight: bold; padding: 20px; background: #e8f4fd; border-radius: 12px; margin: 20px 0; }
+    .progress { text-align: center; font-size: 18px; color: #27ae60; }
+  </style>
+</head>
+<body>
+  <h1>🌱 Habit Tracker 2026</h1>
+  <p style="text-align:center;">Construye hábitos atómicos día a día</p>
+
+  <div id="phrase" class="phrase"></div>
+  <div id="progress" class="progress"></div>
+
+  <div id="habits"></div>
+
+  <div style="text-align:center; margin: 30px 0;">
+    <select id="area">
+      <option value="salud">🏃 Salud</option>
+      <option value="meditacion">🙏 Meditación/Religión</option>
+      <option value="ejercicio">💪 Ejercicio</option>
+      <option value="trabajo">💼 Trabajo</option>
+    </select>
+    <input type="text" id="newHabit" placeholder="Nuevo hábito (ej: Beber 2L agua)" style="padding:10px; width:60%; margin:10px;">
+    <button class="add-btn" onclick="addHabit()">+ Agregar</button>
+  </div>
+
+  <script>
+    const areas = ["salud", "meditacion", "ejercicio", "trabajo"];
+    const areaEmojis = { salud: "🏃", meditacion: "🙏", ejercicio: "💪", trabajo: "💼" };
+    const months = ["", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+    function loadHabits() {
+      const saved = localStorage.getItem("habits");
+      const habits = saved ? JSON.parse(saved) : {
+        salud: ["Beber 2L de agua", "Comer saludable"],
+        meditacion: ["Meditar 10 min", "Orar/Leer espiritual"],
+        ejercicio: ["Caminar 30 min"],
+        trabajo: ["Tareas clave del día"]
+      };
+      const container = document.getElementById("habits");
+      container.innerHTML = "";
+      
+      areas.forEach(area => {
+        const div = document.createElement("div");
+        div.className = "area";
+        div.innerHTML = `<h2>${areaEmojis[area]} ${area.charAt(0).toUpperCase() + area.slice(1)}</h2>`;
+        
+        habits[area].forEach(habit => {
+          const habitDiv = document.createElement("div");
+          habitDiv.className = "habit";
+          const today = new Date().toISOString().slice(0,10);
+          const key = `${habit}-${today}`;
+          const checked = localStorage.getItem(key) === "true";
+          
+          habitDiv.innerHTML = `
+            <span>${habit}</span>
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleHabit('${habit}', this.checked)">
+          `;
+          div.appendChild(habitDiv);
+        });
+        
+        container.appendChild(div);
+      });
+
+      updateMonthlyPhrase();
+    }
+
+    function toggleHabit(habit, completed) {
+      const today = new Date().toISOString().slice(0,10);
+      localStorage.setItem(`${habit}-${today}`, completed);
+      updateMonthlyPhrase();
+    }
+
+    function addHabit() {
+      const area = document.getElementById("area").value;
+      const name = document.getElementById("newHabit").value.trim();
+      if (!name) return;
+      
+      const saved = localStorage.getItem("habits");
+      const habits = saved ? JSON.parse(saved) : { salud: [], meditacion: [], ejercicio: [], trabajo: [] };
+      if (!habits[area]) habits[area] = [];
+      habits[area].push(name);
+      localStorage.setItem("habits", JSON.stringify(habits));
+      document.getElementById("newHabit").value = "";
+      loadHabits();
+    }
+
+    function updateMonthlyPhrase() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = today.getMonth() + 1;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      
+      let total = 0;
+      let completed = 0;
+      
+      const saved = localStorage.getItem("habits");
+      if (saved) {
+        const habits = JSON.parse(saved);
+        Object.values(habits).flat().forEach(habit => {
+          for (let d = 1; d <= daysInMonth; d++) {
+            const date = `${year}-${month.toString().padStart(2,'0')}-${d.toString().padStart(2,'0')}`;
+            if (localStorage.getItem(`${habit}-${date}`) === "true") completed++;
+            total++;
+          }
+        });
+      }
+      
+      const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+      document.getElementById("progress").innerHTML = `Progreso del mes: ${progress}%`;
+
+      let phrase = "";
+      const monthName = months[month];
+      if (progress < 50) {
+        phrase = `En ${monthName}, cada pequeño paso cuenta. ¡Sigue intentándolo, los hábitos atómicos se construyen día a día!`;
+      } else if (progress < 80) {
+        phrase = `¡Buen trabajo en ${monthName}! Estás construyendo momentum. Mantén la consistencia.`;
+      } else {
+        phrase = `¡ERES IMPARABLE en ${monthName} de ${year}! Tus hábitos en salud, meditación, ejercicio y trabajo están transformando tu vida. 💪✨`;
+      }
+      
+      document.getElementById("phrase").textContent = phrase;
+    }
+
+    loadHabits();
+  </script>
+</body>
+</html>
